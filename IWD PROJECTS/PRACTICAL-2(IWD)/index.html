@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Profile Card Builder</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Arial,Helvetica,sans-serif;background:#eef2f7;color:#1f2937;padding:20px}
+  h1{text-align:center;margin-bottom:6px;color:#1e3a8a}
+  .subtitle{text-align:center;margin-bottom:24px;color:#475569}
+  .container{max-width:980px;margin:auto;display:flex;flex-wrap:wrap;gap:24px}
+  .panel{flex:1 1 320px;background:#fff;border-radius:12px;padding:22px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+  h2{font-size:1.1rem;margin-bottom:14px;color:#1e3a8a}
+  label{display:block;margin:12px 0 4px;font-weight:bold;font-size:.9rem}
+  input,textarea,select{width:100%;padding:10px;border:2px solid #cbd5e1;border-radius:8px;font-size:1rem;font-family:inherit}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:#2563eb}
+  input.valid,textarea.valid{border-color:#16a34a}
+  input.invalid,textarea.invalid{border-color:#dc2626}
+  .msg{font-size:.8rem;min-height:1.1em;margin-top:3px}
+  .msg.ok{color:#16a34a}.msg.err{color:#dc2626}
+  .counter{font-size:.8rem;color:#64748b;text-align:right}
+  .btn-row{display:flex;gap:10px;margin-top:16px}
+  button{flex:1;padding:10px;border:none;border-radius:8px;font-size:1rem;cursor:pointer;color:#fff;background:#2563eb}
+  button.secondary{background:#64748b}
+  button:hover{opacity:.9}
+  .card{border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;text-align:center;padding-bottom:20px;word-wrap:break-word}
+  .card-header{height:90px;background:#2563eb;transition:background .3s}
+  .avatar{width:84px;height:84px;border-radius:50%;background:#fff;border:4px solid #fff;margin:-42px auto 10px;
+          display:flex;align-items:center;justify-content:center;font-size:1.9rem;font-weight:bold;color:#2563eb;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+  .card h3{font-size:1.4rem;padding:0 14px}
+  .card .role{color:#475569;margin:4px 0 10px;font-weight:bold}
+  .card .bio{padding:0 18px;color:#334155;line-height:1.5}
+  .welcome{margin-top:16px;padding:12px;background:#f1f5f9;border-radius:8px;text-align:center;font-weight:bold}
+  @media (max-width:600px){body{padding:10px}.panel{padding:16px}h1{font-size:1.4rem}}
+</style>
+</head>
+<body>
+  <h1>Live Profile Card Builder</h1>
+  <p class="subtitle">Type in the form – the card and greeting update instantly using JavaScript.</p>
+
+  <div class="container">
+    <!-- INPUT PANEL -->
+    <div class="panel">
+      <h2>Enter Details</h2>
+
+      <label for="nameInput">Full Name</label>
+      <input type="text" id="nameInput" placeholder="e.g. Uday Javiya" maxlength="30">
+      <div class="msg" id="nameMsg"></div>
+
+      <label for="roleInput">Role / Course</label>
+      <input type="text" id="roleInput" placeholder="e.g. CSE - AI, ML and DS Student" maxlength="40">
+      <div class="msg" id="roleMsg"></div>
+
+      <label for="bioInput">Short Bio</label>
+      <textarea id="bioInput" rows="4" placeholder="Write something about yourself..." maxlength="120"></textarea>
+      <div class="counter" id="bioCount">0 / 120</div>
+      <div class="msg" id="bioMsg"></div>
+
+      <label for="colorInput">Card Theme</label>
+      <select id="colorInput">
+        <option value="#2563eb">Blue</option>
+        <option value="#16a34a">Green</option>
+        <option value="#9333ea">Purple</option>
+        <option value="#ea580c">Orange</option>
+      </select>
+
+      <div class="btn-row">
+        <button id="updateBtn">Update Greeting</button>
+        <button id="resetBtn" class="secondary">Reset</button>
+      </div>
+    </div>
+
+    <!-- PREVIEW PANEL -->
+    <div class="panel">
+      <h2>Live Preview</h2>
+      <div class="card">
+        <div class="card-header" id="cardHeader"></div>
+        <div class="avatar" id="avatar">?</div>
+        <h3 id="cardName">Your Name</h3>
+        <p class="role" id="cardRole">Your Role</p>
+        <p class="bio" id="cardBio">Your bio will appear here as you type.</p>
+      </div>
+      <div class="welcome" id="welcome">Hello! Fill in the form to get started.</div>
+    </div>
+  </div>
+
+<script>
+  // 1. Get references to DOM elements
+  const nameInput = document.getElementById('nameInput');
+  const roleInput = document.getElementById('roleInput');
+  const bioInput  = document.getElementById('bioInput');
+  const colorInput = document.getElementById('colorInput');
+
+  const cardName = document.getElementById('cardName');
+  const cardRole = document.getElementById('cardRole');
+  const cardBio  = document.getElementById('cardBio');
+  const avatar   = document.getElementById('avatar');
+  const cardHeader = document.getElementById('cardHeader');
+  const welcome  = document.getElementById('welcome');
+  const bioCount = document.getElementById('bioCount');
+
+  const DEFAULTS = {
+    name: 'Your Name',
+    role: 'Your Role',
+    bio: 'Your bio will appear here as you type.',
+    welcome: 'Hello! Fill in the form to get started.'
+  };
+
+  // 2. Validation helper: shows instant feedback under each field
+  function validate(input, msgId, minLen, label) {
+    const msg = document.getElementById(msgId);
+    const value = input.value.trim();
+    input.classList.remove('valid', 'invalid');
+    msg.className = 'msg';
+
+    if (value.length === 0) { msg.textContent = ''; return false; }
+    if (value.length < minLen) {
+      input.classList.add('invalid');
+      msg.classList.add('err');
+      msg.textContent = label + ' must be at least ' + minLen + ' characters.';
+      return false;
+    }
+    if (input !== bioInput && !/^[A-Za-z0-9 .,&+\-]+$/.test(value)) {
+      input.classList.add('invalid');
+      msg.classList.add('err');
+      msg.textContent = 'Only letters, numbers and basic symbols are allowed.';
+      return false;
+    }
+    input.classList.add('valid');
+    msg.classList.add('ok');
+    msg.textContent = 'Looks good!';
+    return true;
+  }
+
+  // 3. Update card text dynamically on every keystroke
+  nameInput.addEventListener('input', function () {
+    const ok = validate(nameInput, 'nameMsg', 3, 'Name');
+    const value = nameInput.value.trim();
+    cardName.textContent = (ok && value) ? value : DEFAULTS.name;
+    avatar.textContent = (ok && value) ? value.charAt(0).toUpperCase() : '?';
+  });
+
+  roleInput.addEventListener('input', function () {
+    const ok = validate(roleInput, 'roleMsg', 2, 'Role');
+    cardRole.textContent = (ok && roleInput.value.trim()) ? roleInput.value.trim() : DEFAULTS.role;
+  });
+
+  bioInput.addEventListener('input', function () {
+    const ok = validate(bioInput, 'bioMsg', 10, 'Bio');
+    bioCount.textContent = bioInput.value.length + ' / 120';
+    cardBio.textContent = (ok && bioInput.value.trim()) ? bioInput.value.trim() : DEFAULTS.bio;
+  });
+
+  // 4. Change theme colour
+  colorInput.addEventListener('change', function () {
+    cardHeader.style.background = colorInput.value;
+    avatar.style.color = colorInput.value;
+  });
+
+  // 5. Button: update greeting (time-based)
+  document.getElementById('updateBtn').addEventListener('click', function () {
+    const name = nameInput.value.trim();
+    if (name.length < 3) {
+      welcome.textContent = 'Please enter a valid name (min 3 characters) first.';
+      welcome.style.color = '#dc2626';
+      return;
+    }
+    const hour = new Date().getHours();
+    const part = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+    welcome.textContent = part + ', ' + name + '! Welcome to your profile card.';
+    welcome.style.color = '#16a34a';
+  });
+
+  // 6. Button: reset everything
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    [nameInput, roleInput, bioInput].forEach(function (el) {
+      el.value = ''; el.classList.remove('valid', 'invalid');
+    });
+    ['nameMsg', 'roleMsg', 'bioMsg'].forEach(function (id) {
+      document.getElementById(id).textContent = '';
+    });
+    cardName.textContent = DEFAULTS.name;
+    cardRole.textContent = DEFAULTS.role;
+    cardBio.textContent = DEFAULTS.bio;
+    avatar.textContent = '?';
+    bioCount.textContent = '0 / 120';
+    welcome.textContent = DEFAULTS.welcome;
+    welcome.style.color = '';
+    colorInput.value = '#2563eb';
+    cardHeader.style.background = '#2563eb';
+    avatar.style.color = '#2563eb';
+  });
+</script>
+</body>
+</html>

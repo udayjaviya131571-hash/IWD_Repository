@@ -1,0 +1,10 @@
+Flask==3.1.0
+flask-cors==5.0.0
+pymongo==4.10.1
+python-dotenv==1.0.1
+Pillow==11.0.0
+gunicorn==23.0.0
+requests==2.32.3
+# Optional for Hugging Face Transformer model (uncomment if installing PyTorch + Transformers):
+# transformers>=4.46.0
+# torch>=2.4.0

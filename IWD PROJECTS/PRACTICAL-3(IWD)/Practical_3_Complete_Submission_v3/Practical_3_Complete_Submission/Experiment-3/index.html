@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iris Species Predictor - ML REST API</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f9; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .card { background: #fff; padding: 28px 32px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); width: 360px; }
+        h2 { margin-top: 0; color: #1f2937; text-align: center; }
+        label { display: block; margin-top: 12px; font-size: 14px; color: #374151; font-weight: bold; }
+        input { width: 100%; padding: 8px 10px; margin-top: 4px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; }
+        button { width: 100%; margin-top: 18px; padding: 10px; background: #2563eb; color: #fff; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; }
+        button:hover { background: #1d4ed8; }
+        #result { margin-top: 16px; padding: 12px; border-radius: 6px; background: #eff6ff; color: #1e3a8a; display: none; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Iris Species Predictor</h2>
+        <label for="sl">Sepal Length (cm)</label>
+        <input type="number" step="0.1" id="sl" value="5.1">
+        <label for="sw">Sepal Width (cm)</label>
+        <input type="number" step="0.1" id="sw" value="3.5">
+        <label for="pl">Petal Length (cm)</label>
+        <input type="number" step="0.1" id="pl" value="1.4">
+        <label for="pw">Petal Width (cm)</label>
+        <input type="number" step="0.1" id="pw" value="0.2">
+        <button onclick="predict()">Predict</button>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function predict() {
+            const features = [
+                parseFloat(document.getElementById("sl").value),
+                parseFloat(document.getElementById("sw").value),
+                parseFloat(document.getElementById("pl").value),
+                parseFloat(document.getElementById("pw").value)
+            ];
+            const resBox = document.getElementById("result");
+            resBox.style.display = "block";
+            resBox.innerText = "Predicting...";
+            try {
+                const response = await fetch("/predict", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ features })
+                });
+                const data = await response.json();
+                if (data.status === "success") {
+                    resBox.innerHTML = `<strong>Prediction:</strong> ${data.prediction}<br><strong>Confidence:</strong> ${(data.confidence * 100).toFixed(2)}%`;
+                } else {
+                    resBox.innerText = "Error: " + data.error;
+                }
+            } catch (err) {
+                resBox.innerText = "Request failed: " + err;
+            }
+        }
+    </script>
+</body>
+</html>
